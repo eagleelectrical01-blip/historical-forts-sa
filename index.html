@@ -39,7 +39,7 @@ input,select{font:inherit;padding:9px 10px;border:1px solid var(--line);border-r
 .chip.on{background:var(--olive);color:#fff;border-color:var(--olive)}
 .note{font-size:13px;color:var(--mut);margin:6px 2px 10px}
 .prog{font-size:13px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:10px}
-#map,#rmap{height:calc(100vh - 190px);border-radius:12px;border:1px solid var(--line)}
+#map,#rmap{height:calc(100vh - 190px);border-radius:12px;border:1px solid var(--line);position:relative;z-index:0}
 #rmap{height:330px;margin-bottom:10px}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
 .panel h3{margin:0 0 6px;font-size:15px}
@@ -64,6 +64,16 @@ input,select{font:inherit;padding:9px 10px;border:1px solid var(--line);border-r
 #toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:#222;color:#fff;padding:9px 14px;border-radius:20px;font-size:13px;z-index:950;display:none;max-width:90%}
 .legend{display:flex;flex-wrap:wrap;gap:8px;font-size:12px;margin:8px 2px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:middle}
+.gal{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}
+.gal figure{margin:0;flex:none;width:72%;max-width:320px;scroll-snap-align:start;cursor:pointer}
+.gal img{width:100%;height:190px;object-fit:cover;border-radius:10px;background:#ddd3bd;display:block}
+.gal figcaption{font-size:11px;color:var(--mut);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lb{position:fixed;inset:0;z-index:990;background:rgba(0,0,0,.92);display:none;flex-direction:column;align-items:center;justify-content:center;padding:14px}
+#lb.on{display:flex}
+#lb img{max-width:100%;max-height:78vh;border-radius:8px}
+#lb .cap{color:#ddd;font-size:12.5px;margin-top:10px;text-align:center;max-width:700px}
+#lb .cap a{color:#e8c97a}
+#lb button{position:absolute;background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:50%;width:44px;height:44px;font-size:20px;cursor:pointer}
 label.sw{display:flex;align-items:center;gap:8px;font-size:14px;margin:6px 0}
 label.sw input{width:auto}
 </style>
@@ -143,6 +153,7 @@ label.sw input{width:auto}
 </nav>
 
 <div id="sheet"><div class="in" id="sheetIn"></div></div>
+<div id="lb"><button style="top:14px;right:14px" onclick="lbClose()">✕</button><button style="left:10px;top:45%" onclick="lbGo(-1)">‹</button><button style="right:10px;top:45%" onclick="lbGo(1)">›</button><img id="lbImg" alt=""><div class="cap" id="lbCap"></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
@@ -241,6 +252,34 @@ async function wikiFull(f){
   const j=await r.json();const p=Object.values(j.query.pages)[0];return (p.extract||'').replace(/\n==+ (See also|References|External links|Further reading|Notes)[\s\S]*$/,'').replace(/==+/g,'');
 }
 
+/* ---------- photos: own photos (forts.json "photos") + Wikimedia Commons ---------- */
+let photoCache=store.get('photos',{}),GAL=[],galIx=0;
+const strip=h=>String(h||'').replace(/<[^>]*>/g,'').trim();
+async function commonsPhotos(f){
+  const c=photoCache[f.id];if(c&&Date.now()-c.at<7*864e5)return c.list;
+  const q=f.photoSearch||`"${f.name.replace(/\s*\(.*?\)\s*/g,' ').split(/ & |,/)[0].trim()}" South Africa`;
+  try{
+    const u='https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=12'+
+      '&gsrsearch='+encodeURIComponent(q+' filetype:bitmap')+'&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=900';
+    const j=await (await fetch(u)).json();
+    const list=Object.values(j.query?.pages||{}).sort((a,b)=>(a.index||0)-(b.index||0)).map(p=>{const i=p.imageinfo?.[0]||{},m=i.extmetadata||{};
+      return{src:i.thumburl||i.url,page:i.descriptionurl,title:p.title.replace(/^File:/,'').replace(/\.\w+$/,''),
+        by:strip(m.Artist?.value),lic:strip(m.LicenseShortName?.value)}}).filter(x=>x.src);
+    photoCache[f.id]={at:Date.now(),list};store.set('photos',photoCache);return list;
+  }catch(e){return c?c.list:[]}
+}
+function renderGallery(list){
+  GAL=list;const g=$('#gal');if(!g)return;
+  if(!list.length){g.innerHTML='<div class="note">No photos found yet.</div>';return}
+  g.innerHTML=list.map((p,i)=>`<figure onclick="lbOpen(${i})"><img loading="lazy" src="${esc(p.src)}" alt="${esc(p.title)}"><figcaption>${esc(p.own?'Photo':(p.by||'Wikimedia Commons'))}</figcaption></figure>`).join('');
+}
+function lbOpen(i){galIx=i;lbShow();$('#lb').classList.add('on')}
+function lbClose(){$('#lb').classList.remove('on')}
+function lbGo(d){galIx=(galIx+d+GAL.length)%GAL.length;lbShow()}
+function lbShow(){const p=GAL[galIx];$('#lbImg').src=p.src;
+  $('#lbCap').innerHTML=p.own?esc(p.title||''):`${esc(p.title)}<br>${esc(p.by||'Unknown author')}${p.lic?' · '+esc(p.lic):''} · <a href="${esc(p.page)}" target="_blank" rel="noopener">Wikimedia Commons</a>`}
+$('#lb').addEventListener('click',e=>{if(e.target.id==='lb')lbClose()});
+
 /* ---------- voice: Ryan clip first, phone voice fallback ---------- */
 let audio=null;
 function stopVoice(){try{speechSynthesis.cancel()}catch(e){}if(audio){audio.pause();audio=null}document.querySelectorAll('.spk').forEach(b=>b.textContent='🔊 Listen')}
@@ -273,6 +312,8 @@ async function openFort(id){
       <button class="btn alt" onclick="shareFort('${f.id}')">📤 Share</button>
     </div>
     <div class="sec"><h4>History</h4><div class="wiki">${esc(f.desc)}</div></div>
+    <div class="sec"><h4>Photos</h4><div class="gal" id="gal"><div class="note">Loading photos…</div></div>
+      <a class="note" style="display:block" target="_blank" rel="noopener" href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(f.name+' '+f.place+' South Africa')}">🔎 Search more photos on Google</a></div>
     <div class="sec" id="wsec"><h4>More info</h4><div class="wiki note" id="wtxt">${f.wiki?'Loading from Wikipedia…':'No Wikipedia article for this site yet.'}</div></div>
     <div class="sec"><h4>Videos</h4>
       ${vids.map(v=>`<div class="vid"><iframe loading="lazy" src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(v.v)}" title="${esc(v.t||f.name)}" allow="encrypted-media;picture-in-picture" allowfullscreen></iframe></div>`).join('')}
@@ -283,9 +324,17 @@ async function openFort(id){
   $('#sheet').classList.add('on');
   $('#spk').onclick=e=>{if(e.target.textContent.includes('Stop'))stopVoice();else speakFort(f,e.target)};
   $('#vis').onclick=e=>{visited.has(f.id)?visited.delete(f.id):visited.add(f.id);store.set('visited',[...visited]);e.target.textContent=visited.has(f.id)?'✅ Visited':'☐ Mark visited';renderList()};
+  const own=(f.photos||[]).map(p=>typeof p==='string'?{src:p,title:f.name,own:true}:{...p,own:true});
+  const hero=src=>{if(src&&$('#hero')&&!$('#hero').style.backgroundImage)$('#hero').style.backgroundImage=`url("${src}")`};
+  if(own[0])hero(own[0].src);
+  renderGallery(own);
+  let wikiDone=false,wikiImg='';
+  commonsPhotos(f).then(list=>{if(!$('#sheet').classList.contains('on'))return;const seen=new Set();
+    renderGallery([...own,...list].filter(p=>!seen.has(p.src)&&seen.add(p.src)));if(wikiDone&&!wikiImg&&GAL[0])hero(GAL[0].src)});
   const w=await wikiSummary(f);if(!$('#sheet').classList.contains('on'))return;
+  wikiDone=true;wikiImg=w?.img||'';
+  if(wikiImg)hero(wikiImg);else if(GAL[0])hero(GAL[0].src);
   if(w){
-    if(w.img)$('#hero').style.backgroundImage=`url("${w.img}")`;
     $('#wtxt').className='wiki';
     $('#wtxt').innerHTML=`${esc(w.extract)}<div class="acts"><button class="btn alt" id="full">📖 Read the full article</button><a class="btn alt" style="text-align:center;text-decoration:none" target="_blank" rel="noopener" href="${esc(w.url)}">🌐 Open on Wikipedia</a></div><div class="note">Text and photo: Wikipedia (CC BY-SA)</div>`;
     $('#full').onclick=async e=>{const b=e.target;if(b.textContent.includes('Stop')){stopVoice();b.textContent='📖 Read the full article';return}
