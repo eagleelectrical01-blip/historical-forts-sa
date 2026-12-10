@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Historical Forts &amp; Castles of South Africa</title>
+<meta name="description" content="Discover the military forts, castles, batteries and blockhouses of South Africa – GPS, map, tour mode and route mode.">
+<meta name="theme-color" content="#2f3a26">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{--bg:#f4efe3;--card:#fffdf7;--ink:#24281f;--mut:#6b6a5e;--olive:#2f3a26;--olive2:#47573a;--sand:#c9a85c;--line:#ddd3bd;--red:#9b2f22}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{position:sticky;top:0;z-index:500;background:var(--olive);color:#fff;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px}
+header h1{margin:0;font-size:17px;font-family:Georgia,serif;letter-spacing:.3px}
+header .sub{font-size:12px;color:#d9cfae}
+main{padding:12px 12px 90px;max-width:900px;margin:0 auto}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:600;background:var(--olive);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;background:none;border:0;color:#cfc6a8;padding:9px 2px 10px;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}
+nav button span{font-size:20px;line-height:1}
+nav button.on{color:#fff;background:var(--olive2)}
+.view{display:none}.view.on{display:block}
+input,select{font:inherit;padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);width:100%}
+.row{display:flex;gap:8px;margin-bottom:8px}.row>*{flex:1}
+.btn{font:inherit;border:0;border-radius:9px;padding:10px 14px;background:var(--olive);color:#fff;cursor:pointer;font-weight:600}
+.btn.alt{background:#fff;color:var(--olive);border:1px solid var(--olive)}
+.btn.gold{background:var(--sand);color:#221d10}
+.btn.red{background:var(--red)}
+.btn:disabled{opacity:.5}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 12px;margin-bottom:9px;cursor:pointer;display:flex;gap:11px;align-items:center}
+.card .dot{width:12px;height:12px;border-radius:50%;flex:none}
+.card .t{font-weight:650}.card .m{font-size:12.5px;color:var(--mut);margin-top:2px}
+.card .d{margin-left:auto;font-size:13px;font-weight:650;color:var(--olive2);white-space:nowrap;text-align:right}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px}
+.chip{flex:none;border:1px solid var(--line);background:#fff;border-radius:20px;padding:6px 11px;font-size:12.5px;cursor:pointer;white-space:nowrap}
+.chip.on{background:var(--olive);color:#fff;border-color:var(--olive)}
+.note{font-size:13px;color:var(--mut);margin:6px 2px 10px}
+.prog{font-size:13px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:10px}
+#map,#rmap{height:calc(100vh - 190px);border-radius:12px;border:1px solid var(--line)}
+#rmap{height:330px;margin-bottom:10px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+.panel h3{margin:0 0 6px;font-size:15px}
+.big{font-size:28px;font-weight:700;color:var(--olive)}
+/* detail sheet */
+#sheet{position:fixed;inset:0;z-index:900;background:rgba(0,0,0,.45);display:none}
+#sheet.on{display:block}
+#sheet .in{position:absolute;left:0;right:0;bottom:0;top:6vh;background:var(--bg);border-radius:16px 16px 0 0;overflow:auto;max-width:900px;margin:0 auto;padding-bottom:30px}
+#sheet .hero{height:200px;background:#3b4630 center/cover no-repeat;border-radius:16px 16px 0 0;position:relative}
+#sheet .x{position:absolute;right:10px;top:10px;background:rgba(0,0,0,.55);color:#fff;border:0;border-radius:50%;width:36px;height:36px;font-size:18px;cursor:pointer}
+#sheet .body{padding:14px}
+#sheet h2{margin:0 0 4px;font-family:Georgia,serif}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.tag{font-size:12px;background:#e8dfc8;border-radius:6px;padding:3px 8px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.acts .btn{flex:1 1 140px;padding:10px 8px;font-size:14px}
+.sec{margin-top:14px}.sec h4{margin:0 0 6px;font-size:14px;color:var(--olive2);text-transform:uppercase;letter-spacing:.5px}
+.wiki{font-size:15px;line-height:1.55}
+.vid{position:relative;padding-top:56.25%;margin-bottom:10px;border-radius:10px;overflow:hidden;background:#000}
+.vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+#banner{position:fixed;left:10px;right:10px;top:calc(env(safe-area-inset-top) + 64px);z-index:800;background:var(--sand);color:#221d10;border-radius:12px;padding:12px;box-shadow:0 6px 20px rgba(0,0,0,.3);display:none;cursor:pointer;max-width:880px;margin:0 auto}
+#toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:#222;color:#fff;padding:9px 14px;border-radius:20px;font-size:13px;z-index:950;display:none;max-width:90%}
+.legend{display:flex;flex-wrap:wrap;gap:8px;font-size:12px;margin:8px 2px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:middle}
+label.sw{display:flex;align-items:center;gap:8px;font-size:14px;margin:6px 0}
+label.sw input{width:auto}
+</style>
+</head>
+<body>
+<header>
+  <h1>🏰 Historical Forts &amp; Castles of South Africa</h1>
+  <div class="sub" id="hsub">Military forts, castles, batteries &amp; blockhouses</div>
+</header>
+
+<div id="banner"></div>
+<div id="toast"></div>
+
+<main>
+  <!-- FORTS LIST -->
+  <section class="view on" id="v-list">
+    <div class="prog" id="prog"></div>
+    <div class="row"><input id="q" type="search" placeholder="Search forts, towns…"></div>
+    <div class="chips" id="eraChips"></div>
+    <div class="row">
+      <select id="prov"></select>
+      <select id="sort"><option value="near">Nearest first</option><option value="name">A–Z</option><option value="year">Oldest first</option></select>
+    </div>
+    <div class="note" id="gpsNote">Finding your location…</div>
+    <div id="list"></div>
+  </section>
+
+  <!-- MAP -->
+  <section class="view" id="v-map">
+    <div id="map"></div>
+    <div class="legend" id="legend"></div>
+  </section>
+
+  <!-- TOUR -->
+  <section class="view" id="v-tour">
+    <div class="panel">
+      <h3>🚙 Tour Mode</h3>
+      <div class="note" style="margin:0 0 8px">Drive or walk with Tour Mode on. When you come within range of a fort, the app alerts you and reads its history aloud.</div>
+      <div class="row">
+        <select id="tRad"><option value="2">Alert within 2 km</option><option value="5" selected>Alert within 5 km</option><option value="10">Alert within 10 km</option><option value="25">Alert within 25 km</option></select>
+      </div>
+      <label class="sw"><input type="checkbox" id="tSpeak" checked> Read the history aloud automatically</label>
+      <label class="sw"><input type="checkbox" id="tVisit" checked> Mark forts as visited when I get within 500 m</label>
+      <button class="btn" id="tBtn" style="width:100%;margin-top:6px">Start Tour</button>
+    </div>
+    <div class="panel" id="tStat" style="display:none">
+      <div class="note" style="margin:0">Nearest fort</div>
+      <div class="big" id="tDist">–</div>
+      <div id="tName" style="font-weight:650"></div>
+      <div class="note" id="tInfo" style="margin:4px 0 0"></div>
+    </div>
+    <div id="tList"></div>
+  </section>
+
+  <!-- ROUTE -->
+  <section class="view" id="v-route">
+    <div class="panel">
+      <h3>🛣️ Route Mode</h3>
+      <div class="note" style="margin:0 0 8px">Plan a trip and see every fort along the way.</div>
+      <div class="row"><input id="rFrom" placeholder="From (blank = my location)"></div>
+      <div class="row"><input id="rTo" placeholder="To – town or fort name"></div>
+      <div class="row">
+        <select id="rWide"><option value="10">Forts within 10 km of route</option><option value="25" selected>Within 25 km</option><option value="50">Within 50 km</option></select>
+      </div>
+      <button class="btn" id="rBtn" style="width:100%">Find forts on my route</button>
+    </div>
+    <div id="rmap" style="display:none"></div>
+    <div id="rOut"></div>
+  </section>
+</main>
+
+<nav>
+  <button data-v="list" class="on"><span>🏰</span>Forts</button>
+  <button data-v="map"><span>🗺️</span>Map</button>
+  <button data-v="tour"><span>🚙</span>Tour</button>
+  <button data-v="route"><span>🛣️</span>Route</button>
+</nav>
+
+<div id="sheet"><div class="in" id="sheetIn"></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+'use strict';
+const ERAS={voc:['Dutch VOC era','#8a5a2b'],brit:['British colonial','#9b2f22'],frontier:['Frontier Wars','#c27b1a'],natal:['Natal & Zulu War','#3d6b8c'],zar:['Boer republics','#4d6b2f'],abw:['Anglo-Boer Wars','#6b3d7a'],ww2:['World War II','#444']};
+const PROVS={WC:'Western Cape',EC:'Eastern Cape',KZN:'KwaZulu-Natal',GP:'Gauteng',FS:'Free State',MP:'Mpumalanga',LP:'Limpopo',NW:'North West',NC:'Northern Cape'};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{const v=localStorage.getItem('forts_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('forts_'+k,JSON.stringify(v))}catch(e){}}};
+
+let FORTS=[],VIDEOS={},me=null,era='all',visited=new Set(store.get('visited',[])),wikiCache=store.get('wiki',{});
+
+function toast(t,ms=2600){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',ms)}
+function km(a,b,c,d){const R=6371,r=Math.PI/180,x=(c-a)*r,y=(d-b)*r,h=Math.sin(x/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin(y/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+function fmtKm(d){return d<1?Math.round(d*1000)+' m':d<10?d.toFixed(1)+' km':Math.round(d)+' km'}
+function dist(f){return me?km(me.lat,me.lng,f.lat,f.lng):null}
+function yearOf(f){const m=String(f.built).match(/\d{4}/);return m?+m[0]:9999}
+
+/* ---------- data load (auto-update) ---------- */
+async function loadData(){
+  try{
+    const r=await fetch('forts.json',{cache:'no-store'});const j=await r.json();
+    const prev=store.get('count',0);FORTS=j.forts;store.set('fortsData',j);
+    if(prev&&FORTS.length>prev)toast(`🆕 ${FORTS.length-prev} new fort${FORTS.length-prev>1?'s':''} added!`,4000);
+    store.set('count',FORTS.length);
+  }catch(e){const j=store.get('fortsData',null);FORTS=j?j.forts:[];if(!FORTS.length)toast('Offline – could not load forts')}
+  try{const r=await fetch('videos.json',{cache:'no-store'});VIDEOS=await r.json();store.set('videos',VIDEOS)}catch(e){VIDEOS=store.get('videos',{})}
+  // apply verified Wikipedia coordinates cached from earlier visits
+  FORTS.forEach(f=>{const w=wikiCache[f.id];if(w&&w.lat!=null){f.lat=w.lat;f.lng=w.lng;f.wcoord=true}});
+}
+
+/* ---------- list ---------- */
+function setupFilters(){
+  $('#eraChips').innerHTML=`<div class="chip on" data-e="all">All</div>`+Object.entries(ERAS).map(([k,[n,c]])=>`<div class="chip" data-e="${k}"><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${c};margin-right:5px"></i>${n}</div>`).join('');
+  $('#eraChips').onclick=e=>{const c=e.target.closest('.chip');if(!c)return;era=c.dataset.e;document.querySelectorAll('#eraChips .chip').forEach(x=>x.classList.toggle('on',x===c));renderList()};
+  $('#prov').innerHTML=`<option value="">All provinces</option>`+Object.entries(PROVS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+  ['#q','#prov','#sort'].forEach(s=>$(s).addEventListener('input',renderList));
+  $('#legend').innerHTML=Object.values(ERAS).map(([n,c])=>`<span><i style="background:${c}"></i>${n}</span>`).join('');
+}
+function filtered(){
+  const q=$('#q').value.trim().toLowerCase(),p=$('#prov').value;
+  let a=FORTS.filter(f=>(era==='all'||f.era===era)&&(!p||f.prov===p)&&(!q||(f.name+' '+f.place+' '+f.desc).toLowerCase().includes(q)));
+  const s=$('#sort').value;
+  if(s==='near'&&me)a.sort((x,y)=>dist(x)-dist(y));else if(s==='year')a.sort((x,y)=>yearOf(x)-yearOf(y));else a.sort((x,y)=>x.name.localeCompare(y.name));
+  return a;
+}
+function card(f,extra){
+  const d=dist(f);
+  return `<div class="card" data-id="${f.id}"><div class="dot" style="background:${ERAS[f.era][1]}"></div><div><div class="t">${visited.has(f.id)?'✅ ':''}${esc(f.name)}</div><div class="m">${esc(f.place)} · ${esc(PROVS[f.prov])} · ${esc(f.built)}</div></div><div class="d">${extra??(d!=null?fmtKm(d):'')}</div></div>`;
+}
+function renderList(){
+  const a=filtered();
+  $('#list').innerHTML=a.map(f=>card(f)).join('')||'<div class="note">No forts match your search.</div>';
+  $('#prog').innerHTML=`🎖️ Visited <b>${[...visited].filter(id=>FORTS.some(f=>f.id===id)).length}</b> of <b>${FORTS.length}</b> forts`;
+}
+document.addEventListener('click',e=>{const c=e.target.closest('.card[data-id]');if(c)openFort(c.dataset.id)});
+
+/* ---------- GPS ---------- */
+function locate(){
+  if(!navigator.geolocation){$('#gpsNote').textContent='GPS not available on this device.';return}
+  navigator.geolocation.getCurrentPosition(p=>{me={lat:p.coords.latitude,lng:p.coords.longitude};
+    const n=[...FORTS].sort((x,y)=>dist(x)-dist(y))[0];
+    $('#gpsNote').textContent=n?`Nearest fort: ${n.name} – ${fmtKm(dist(n))} away`:'';renderList();updateMe()},
+  ()=>{$('#gpsNote').textContent='Location off – allow location to see distances.';$('#sort').value='name';renderList()},{enableHighAccuracy:true,timeout:15000,maximumAge:60000});
+}
+
+/* ---------- map ---------- */
+let map,meMark;
+function initMap(){
+  if(map){setTimeout(()=>map.invalidateSize(),50);return}
+  map=L.map('map').setView([-29,25],5);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap'}).addTo(map);
+  FORTS.forEach(f=>{L.circleMarker([f.lat,f.lng],{radius:8,color:'#fff',weight:2,fillColor:ERAS[f.era][1],fillOpacity:.95}).addTo(map)
+    .bindPopup(`<b>${esc(f.name)}</b><br>${esc(f.place)} · ${esc(f.built)}<br><a href="#" onclick="openFort('${f.id}');return false">Open history ›</a>`)});
+  updateMe();
+}
+function updateMe(){if(!map||!me)return;if(!meMark)meMark=L.circleMarker([me.lat,me.lng],{radius:7,color:'#fff',weight:3,fillColor:'#1a73e8',fillOpacity:1}).addTo(map).bindPopup('You are here');else meMark.setLatLng([me.lat,me.lng])}
+
+/* ---------- Wikipedia ---------- */
+async function wikiSummary(f){
+  if(!f.wiki)return null;
+  const c=wikiCache[f.id];if(c&&Date.now()-c.at<7*864e5)return c;
+  try{
+    const r=await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(f.wiki.replace(/ /g,'_')));
+    if(!r.ok)throw 0;const j=await r.json();
+    const w={at:Date.now(),extract:j.extract||'',img:j.originalimage?.source||j.thumbnail?.source||'',url:j.content_urls?.desktop?.page||'',title:j.title,lat:j.coordinates?.lat??null,lng:j.coordinates?.lon??null};
+    // only trust article coordinates when they are close to our own (protects against articles about another place)
+    if(w.lat!=null&&km(w.lat,w.lng,f.lat,f.lng)>30){w.lat=null;w.lng=null}
+    wikiCache[f.id]=w;store.set('wiki',wikiCache);
+    if(w.lat!=null){f.lat=w.lat;f.lng=w.lng;f.wcoord=true}
+    return w;
+  }catch(e){return c||null}
+}
+async function wikiFull(f){
+  const r=await fetch('https://en.wikipedia.org/w/api.php?action=query&prop=extracts&explaintext=1&redirects=1&format=json&origin=*&titles='+encodeURIComponent(f.wiki));
+  const j=await r.json();const p=Object.values(j.query.pages)[0];return (p.extract||'').replace(/\n==+ (See also|References|External links|Further reading|Notes)[\s\S]*$/,'').replace(/==+/g,'');
+}
+
+/* ---------- voice: Ryan clip first, phone voice fallback ---------- */
+let audio=null;
+function stopVoice(){try{speechSynthesis.cancel()}catch(e){}if(audio){audio.pause();audio=null}document.querySelectorAll('.spk').forEach(b=>b.textContent='🔊 Listen')}
+function phoneSay(text,btn){
+  const u=new SpeechSynthesisUtterance(text);const vs=speechSynthesis.getVoices();
+  u.voice=vs.find(v=>/en-GB/i.test(v.lang)&&/male|ryan|daniel|george/i.test(v.name))||vs.find(v=>/en-GB/i.test(v.lang))||vs.find(v=>/^en/i.test(v.lang))||null;
+  u.rate=.97;u.onend=()=>{if(btn)btn.textContent='🔊 Listen'};speechSynthesis.speak(u);
+}
+function speakFort(f,btn){
+  stopVoice();if(btn)btn.textContent='⏹ Stop';
+  audio=new Audio('stem/'+f.id+'.mp3');
+  audio.onended=()=>{if(btn)btn.textContent='🔊 Listen';audio=null};
+  audio.play().catch(()=>{audio=null;phoneSay(`${f.name}. ${f.place}. Built ${f.built}. ${f.desc}`,btn)});
+}
+
+/* ---------- detail sheet ---------- */
+async function openFort(id){
+  const f=FORTS.find(x=>x.id===id);if(!f)return;stopVoice();
+  const d=dist(f),vids=(VIDEOS[f.id]||[]).filter(v=>v&&v.v);
+  $('#sheetIn').innerHTML=`
+   <div class="hero" id="hero"><button class="x" onclick="closeSheet()">✕</button></div>
+   <div class="body">
+    <h2>${esc(f.name)}</h2>
+    <div class="note" style="margin:0">${esc(f.place)}, ${esc(PROVS[f.prov])}${d!=null?' · '+fmtKm(d)+' from you':''}</div>
+    <div class="tags"><span class="tag" style="background:${ERAS[f.era][1]};color:#fff">${ERAS[f.era][0]}</span><span class="tag">Built ${esc(f.built)}</span><span class="tag">${esc(f.status)}</span></div>
+    <div class="acts">
+      <button class="btn spk" id="spk">🔊 Listen</button>
+      <button class="btn gold" onclick="nav('${f.id}')">🧭 Directions</button>
+      <button class="btn alt" id="vis">${visited.has(f.id)?'✅ Visited':'☐ Mark visited'}</button>
+      <button class="btn alt" onclick="shareFort('${f.id}')">📤 Share</button>
+    </div>
+    <div class="sec"><h4>History</h4><div class="wiki">${esc(f.desc)}</div></div>
+    <div class="sec" id="wsec"><h4>More info</h4><div class="wiki note" id="wtxt">${f.wiki?'Loading from Wikipedia…':'No Wikipedia article for this site yet.'}</div></div>
+    <div class="sec"><h4>Videos</h4>
+      ${vids.map(v=>`<div class="vid"><iframe loading="lazy" src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(v.v)}" title="${esc(v.t||f.name)}" allow="encrypted-media;picture-in-picture" allowfullscreen></iframe></div>`).join('')}
+      <a class="btn alt" style="display:block;text-align:center;text-decoration:none" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent(f.name+' '+f.place+' South Africa history')}">▶ Find more videos on YouTube</a>
+    </div>
+    <div class="note" style="margin-top:14px">📍 ${f.lat.toFixed(4)}, ${f.lng.toFixed(4)} ${f.wcoord?'(Wikipedia coordinates)':'(approximate – please verify on site)'}</div>
+   </div>`;
+  $('#sheet').classList.add('on');
+  $('#spk').onclick=e=>{if(e.target.textContent.includes('Stop'))stopVoice();else speakFort(f,e.target)};
+  $('#vis').onclick=e=>{visited.has(f.id)?visited.delete(f.id):visited.add(f.id);store.set('visited',[...visited]);e.target.textContent=visited.has(f.id)?'✅ Visited':'☐ Mark visited';renderList()};
+  const w=await wikiSummary(f);if(!$('#sheet').classList.contains('on'))return;
+  if(w){
+    if(w.img)$('#hero').style.backgroundImage=`url("${w.img}")`;
+    $('#wtxt').className='wiki';
+    $('#wtxt').innerHTML=`${esc(w.extract)}<div class="acts"><button class="btn alt" id="full">📖 Read the full article</button><a class="btn alt" style="text-align:center;text-decoration:none" target="_blank" rel="noopener" href="${esc(w.url)}">🌐 Open on Wikipedia</a></div><div class="note">Text and photo: Wikipedia (CC BY-SA)</div>`;
+    $('#full').onclick=async e=>{const b=e.target;if(b.textContent.includes('Stop')){stopVoice();b.textContent='📖 Read the full article';return}
+      stopVoice();b.textContent='Loading…';try{const t=await wikiFull(f);b.textContent='⏹ Stop reading';phoneSay(t,null)}catch(x){b.textContent='📖 Read the full article';toast('Could not load the article')}};
+  }else if(f.wiki)$('#wtxt').textContent='Could not reach Wikipedia (offline?).';
+}
+function closeSheet(){stopVoice();$('#sheet').classList.remove('on')}
+$('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
+function nav(id){const f=FORTS.find(x=>x.id===id);window.open(`https://www.google.com/maps/dir/?api=1&destination=${f.lat},${f.lng}`,'_blank')}
+function shareFort(id){const f=FORTS.find(x=>x.id===id),url=location.href.split('#')[0]+'#'+id,t=`${f.name} – ${f.place}`;
+  if(navigator.share)navigator.share({title:t,text:t,url}).catch(()=>{});else{navigator.clipboard?.writeText(url);toast('Link copied')}}
+
+/* ---------- Tour Mode ---------- */
+let watchId=null,announced=new Set(),wake=null;
+async function startTour(){
+  if(!navigator.geolocation)return toast('GPS not available');
+  announced=new Set();$('#tBtn').textContent='Stop Tour';$('#tBtn').classList.add('red');$('#tStat').style.display='block';
+  try{wake=await navigator.wakeLock?.request('screen')}catch(e){}
+  // unlock speech on iOS with a user gesture
+  try{speechSynthesis.speak(new SpeechSynthesisUtterance(' '))}catch(e){}
+  watchId=navigator.geolocation.watchPosition(p=>{me={lat:p.coords.latitude,lng:p.coords.longitude};updateMe();tourTick()},()=>toast('Waiting for GPS…'),{enableHighAccuracy:true,maximumAge:5000});
+}
+function stopTour(){if(watchId!=null)navigator.geolocation.clearWatch(watchId);watchId=null;try{wake?.release()}catch(e){}wake=null;
+  $('#tBtn').textContent='Start Tour';$('#tBtn').classList.remove('red');$('#banner').style.display='none'}
+function tourTick(){
+  const rad=+$('#tRad').value,s=[...FORTS].sort((a,b)=>dist(a)-dist(b)),n=s[0];if(!n)return;
+  $('#tDist').textContent=fmtKm(dist(n));$('#tName').textContent=n.name;$('#tInfo').textContent=`${n.place} · ${ERAS[n.era][0]} · built ${n.built}`;
+  $('#tList').innerHTML='<div class="note">Next forts near you</div>'+s.slice(0,8).map(f=>card(f)).join('');
+  if($('#tVisit').checked&&dist(n)<0.5&&!visited.has(n.id)){visited.add(n.id);store.set('visited',[...visited]);toast(`✅ ${n.name} marked visited`);renderList()}
+  for(const f of s){if(dist(f)>rad)break;if(announced.has(f.id))continue;announced.add(f.id);
+    const b=$('#banner');b.innerHTML=`<b>🏰 ${esc(f.name)}</b> is ${fmtKm(dist(f))} away<br><span style="font-size:13px">Tap for its history</span>`;b.style.display='block';b.onclick=()=>{b.style.display='none';openFort(f.id)};
+    try{navigator.vibrate?.([200,100,200])}catch(e){}
+    if($('#tSpeak').checked&&!audio&&!speechSynthesis.speaking)speakFort(f,null);
+    break;}
+}
+$('#tBtn').onclick=()=>watchId==null?startTour():stopTour();
+
+/* ---------- Route Mode ---------- */
+let rmap,rLayer;
+async function geocode(q){
+  const f=FORTS.find(x=>x.name.toLowerCase().includes(q.toLowerCase()));if(f)return{lat:f.lat,lng:f.lng,name:f.name};
+  const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=za&q='+encodeURIComponent(q));const j=await r.json();
+  if(!j[0])throw new Error('Place not found: '+q);return{lat:+j[0].lat,lng:+j[0].lon,name:j[0].display_name.split(',')[0]};
+}
+function getMe(){return new Promise((res,rej)=>navigator.geolocation?navigator.geolocation.getCurrentPosition(p=>res({lat:p.coords.latitude,lng:p.coords.longitude,name:'My location'}),()=>rej(new Error('Location off – type a start point')),{enableHighAccuracy:true,timeout:15000}):rej(new Error('No GPS')))}
+async function findRoute(){
+  const b=$('#rBtn');b.disabled=true;b.textContent='Planning route…';$('#rOut').innerHTML='';
+  try{
+    if(!$('#rTo').value.trim())throw new Error('Enter a destination');
+    const A=$('#rFrom').value.trim()?await geocode($('#rFrom').value.trim()):await getMe(),B=await geocode($('#rTo').value.trim());
+    const r=await fetch(`https://router.project-osrm.org/route/v1/driving/${A.lng},${A.lat};${B.lng},${B.lat}?overview=full&geometries=geojson`);
+    const j=await r.json();if(!j.routes?.[0])throw new Error('No road route found');
+    const pts=j.routes[0].geometry.coordinates.map(c=>[c[1],c[0]]),wide=+$('#rWide').value;
+    // cumulative distance along route, sampled
+    const step=Math.max(1,Math.floor(pts.length/1500)),samp=[];let acc=0;
+    for(let i=0;i<pts.length;i+=step){if(samp.length){const p=samp[samp.length-1];acc+=km(p[0],p[1],pts[i][0],pts[i][1])}samp.push([pts[i][0],pts[i][1],acc])}
+    const hits=[];
+    FORTS.forEach(f=>{let best=1e9,at=0;for(const s of samp){const d=km(f.lat,f.lng,s[0],s[1]);if(d<best){best=d;at=s[2]}}if(best<=wide)hits.push({f,off:best,at})});
+    hits.sort((a,b)=>a.at-b.at);
+    $('#rmap').style.display='block';
+    if(!rmap){rmap=L.map('rmap');L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap'}).addTo(rmap)}
+    if(rLayer)rLayer.remove();rLayer=L.layerGroup().addTo(rmap);
+    const line=L.polyline(pts,{color:'#2f3a26',weight:5}).addTo(rLayer);
+    hits.forEach(h=>L.circleMarker([h.f.lat,h.f.lng],{radius:8,color:'#fff',weight:2,fillColor:ERAS[h.f.era][1],fillOpacity:1}).addTo(rLayer).bindPopup(`<b>${esc(h.f.name)}</b><br><a href="#" onclick="openFort('${h.f.id}');return false">Open history ›</a>`));
+    setTimeout(()=>{rmap.invalidateSize();rmap.fitBounds(line.getBounds(),{padding:[20,20]})},60);
+    const tot=j.routes[0].distance/1000,hrs=j.routes[0].duration/3600;
+    const wp=hits.slice(0,8).map(h=>`${h.f.lat},${h.f.lng}`).join('|');
+    $('#rOut').innerHTML=`<div class="panel"><b>${esc(A.name)} → ${esc(B.name)}</b><div class="note" style="margin:4px 0 8px">${Math.round(tot)} km · about ${Math.floor(hrs)}h${String(Math.round((hrs%1)*60)).padStart(2,'0')} · <b>${hits.length}</b> fort${hits.length==1?'':'s'} on the way</div>
+      ${hits.length?`<a class="btn gold" style="display:block;text-align:center;text-decoration:none" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin=${A.lat},${A.lng}&destination=${B.lat},${B.lng}&waypoints=${encodeURIComponent(wp)}">🧭 Navigate with forts as stops${hits.length>8?' (first 8)':''}</a>`:''}</div>`+
+      hits.map(h=>card(h.f,`${Math.round(h.at)} km<br><span style="font-weight:400;color:#6b6a5e;font-size:11.5px">${fmtKm(h.off)} off route</span>`)).join('');
+  }catch(e){$('#rOut').innerHTML=`<div class="note">⚠️ ${esc(e.message||'Route failed – check your connection')}</div>`}
+  b.disabled=false;b.textContent='Find forts on my route';
+}
+$('#rBtn').onclick=findRoute;
+
+/* ---------- navigation ---------- */
+function show(v){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));if(v==='map')initMap();if(v==='route'&&rmap)setTimeout(()=>rmap.invalidateSize(),50);window.scrollTo(0,0)}
+document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)};
+
+/* ---------- start ---------- */
+(async()=>{
+  setupFilters();await loadData();
+  $('#hsub').textContent=`${FORTS.length} military forts, castles, batteries & blockhouses`;
+  renderList();locate();
+  const h=location.hash.slice(1);if(h&&FORTS.some(f=>f.id===h))openFort(h);
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').then(r=>{r.update();
+    r.addEventListener('updatefound',()=>{const n=r.installing;n&&n.addEventListener('statechange',()=>{if(n.state==='installed'&&navigator.serviceWorker.controller)toast('App updated – reopen to load the latest version',5000)})})}).catch(()=>{});
+  try{speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>{}}catch(e){}
+})();
+</script>
+</body>
+</html>
