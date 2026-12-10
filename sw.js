@@ -1,5 +1,5 @@
 // Forts & Castles of SA – service worker. Bump VERSION when index.html changes.
-const VERSION='forts-v2';
+const VERSION='forts-v4';
 const SHELL=['./','index.html','manifest.json','icon-192.png','icon-512.png','forts.json','videos.json'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSION).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==VERSION).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});

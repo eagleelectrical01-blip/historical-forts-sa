@@ -233,22 +233,38 @@ function initMap(){
 function updateMe(){if(!map||!me)return;if(!meMark)meMark=L.circleMarker([me.lat,me.lng],{radius:7,color:'#fff',weight:3,fillColor:'#1a73e8',fillOpacity:1}).addTo(map).bindPopup('You are here');else meMark.setLatLng([me.lat,me.lng])}
 
 /* ---------- Wikipedia ---------- */
+async function wikiFetchSummary(title){
+  const r=await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(title.replace(/ /g,'_')));
+  if(r.status===404)return null;if(!r.ok)throw new Error('net');const j=await r.json();
+  if(j.type==='disambiguation')return null;return j;
+}
+// find the right article when there is no title, or the title does not exist
+async function wikiSearch(f){
+  const words=f.name.replace(/\(.*?\)/g,' ').toLowerCase().split(/[^a-z'’]+/);
+  const kinds=words.filter(w=>/^(fort|battery|batteries|blockhouse|blockhouses|castle|tower|redoubt)$/.test(w));
+  const key=words.filter(w=>w.length>3&&!/^(fort|forts|battery|batteries|blockhouse|blockhouses|castle|tower|redoubt|old|the|and|south|africa|siege)$/.test(w));
+  if(!key.length)return null;
+  const r=await fetch('https://en.wikipedia.org/w/api.php?action=query&list=search&srlimit=6&format=json&origin=*&srsearch='+encodeURIComponent(f.name+' '+f.place+' South Africa'));
+  if(!r.ok)throw new Error('net');const j=await r.json();
+  const hit=(j.query?.search||[]).find(x=>{const t=x.title.toLowerCase();return key.every(k=>t.includes(k))&&kinds.every(k=>t.includes(k.replace(/s$/,'')))});
+  return hit?wikiFetchSummary(hit.title):null;
+}
 async function wikiSummary(f){
-  if(!f.wiki)return null;
-  const c=wikiCache[f.id];if(c&&Date.now()-c.at<7*864e5)return c;
+  const c=wikiCache[f.id];if(c&&Date.now()-c.at<(c.none?864e5:7*864e5))return c.none?{none:true}:c;
   try{
-    const r=await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(f.wiki.replace(/ /g,'_')));
-    if(!r.ok)throw 0;const j=await r.json();
+    let j=f.wiki?await wikiFetchSummary(f.wiki):null;
+    if(!j)j=await wikiSearch(f);
+    if(!j){wikiCache[f.id]={at:Date.now(),none:true};store.set('wiki',wikiCache);return{none:true}}
     const w={at:Date.now(),extract:j.extract||'',img:j.originalimage?.source||j.thumbnail?.source||'',url:j.content_urls?.desktop?.page||'',title:j.title,lat:j.coordinates?.lat??null,lng:j.coordinates?.lon??null};
     // only trust article coordinates when they are close to our own (protects against articles about another place)
     if(w.lat!=null&&km(w.lat,w.lng,f.lat,f.lng)>30){w.lat=null;w.lng=null}
     wikiCache[f.id]=w;store.set('wiki',wikiCache);
     if(w.lat!=null){f.lat=w.lat;f.lng=w.lng;f.wcoord=true}
     return w;
-  }catch(e){return c||null}
+  }catch(e){return c&&!c.none?c:{offline:true}}
 }
 async function wikiFull(f){
-  const r=await fetch('https://en.wikipedia.org/w/api.php?action=query&prop=extracts&explaintext=1&redirects=1&format=json&origin=*&titles='+encodeURIComponent(f.wiki));
+  const r=await fetch('https://en.wikipedia.org/w/api.php?action=query&prop=extracts&explaintext=1&redirects=1&format=json&origin=*&titles='+encodeURIComponent(wikiCache[f.id]?.title||f.wiki));
   const j=await r.json();const p=Object.values(j.query.pages)[0];return (p.extract||'').replace(/\n==+ (See also|References|External links|Further reading|Notes)[\s\S]*$/,'').replace(/==+/g,'');
 }
 
@@ -314,7 +330,7 @@ async function openFort(id){
     <div class="sec"><h4>History</h4><div class="wiki">${esc(f.desc)}</div></div>
     <div class="sec"><h4>Photos</h4><div class="gal" id="gal"><div class="note">Loading photos…</div></div>
       <a class="note" style="display:block" target="_blank" rel="noopener" href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(f.name+' '+f.place+' South Africa')}">🔎 Search more photos on Google</a></div>
-    <div class="sec" id="wsec"><h4>More info</h4><div class="wiki note" id="wtxt">${f.wiki?'Loading from Wikipedia…':'No Wikipedia article for this site yet.'}</div></div>
+    <div class="sec" id="wsec"><h4>More info</h4><div class="wiki note" id="wtxt">Loading from Wikipedia…</div></div>
     <div class="sec"><h4>Videos</h4>
       ${vids.map(v=>`<div class="vid"><iframe loading="lazy" src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(v.v)}" title="${esc(v.t||f.name)}" allow="encrypted-media;picture-in-picture" allowfullscreen></iframe></div>`).join('')}
       <a class="btn alt" style="display:block;text-align:center;text-decoration:none" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent(f.name+' '+f.place+' South Africa history')}">▶ Find more videos on YouTube</a>
@@ -332,14 +348,14 @@ async function openFort(id){
   commonsPhotos(f).then(list=>{if(!$('#sheet').classList.contains('on'))return;const seen=new Set();
     renderGallery([...own,...list].filter(p=>!seen.has(p.src)&&seen.add(p.src)));if(wikiDone&&!wikiImg&&GAL[0])hero(GAL[0].src)});
   const w=await wikiSummary(f);if(!$('#sheet').classList.contains('on'))return;
-  wikiDone=true;wikiImg=w?.img||'';
+  wikiDone=true;wikiImg=w?.img||'';const wOk=w&&!w.none&&!w.offline;
   if(wikiImg)hero(wikiImg);else if(GAL[0])hero(GAL[0].src);
-  if(w){
+  if(wOk){
     $('#wtxt').className='wiki';
     $('#wtxt').innerHTML=`${esc(w.extract)}<div class="acts"><button class="btn alt" id="full">📖 Read the full article</button><a class="btn alt" style="text-align:center;text-decoration:none" target="_blank" rel="noopener" href="${esc(w.url)}">🌐 Open on Wikipedia</a></div><div class="note">Text and photo: Wikipedia (CC BY-SA)</div>`;
     $('#full').onclick=async e=>{const b=e.target;if(b.textContent.includes('Stop')){stopVoice();b.textContent='📖 Read the full article';return}
       stopVoice();b.textContent='Loading…';try{const t=await wikiFull(f);b.textContent='⏹ Stop reading';phoneSay(t,null)}catch(x){b.textContent='📖 Read the full article';toast('Could not load the article')}};
-  }else if(f.wiki)$('#wtxt').textContent='Could not reach Wikipedia (offline?).';
+  }else $('#wtxt').textContent=w?.none?'Wikipedia has no article on this fort yet – the History above is the full write-up.':'Could not reach Wikipedia – check your internet connection and try again.';
 }
 function closeSheet(){stopVoice();$('#sheet').classList.remove('on')}
 $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
