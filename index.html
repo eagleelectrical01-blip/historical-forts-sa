@@ -269,20 +269,35 @@ async function wikiFull(f){
 }
 
 /* ---------- photos: own photos (forts.json "photos") + Wikimedia Commons ---------- */
-let photoCache=store.get('photos',{}),GAL=[],galIx=0;
+try{localStorage.removeItem('forts_photos')}catch(e){}
+let photoCache=store.get('photos2',{}),GAL=[],galIx=0;
 const strip=h=>String(h||'').replace(/<[^>]*>/g,'').trim();
-async function commonsPhotos(f){
+// a Commons photo is only used if one of its categories is about buildings / military history (keeps out insects, birds, flowers…)
+const FORT_CAT=/fortif|castle|forts? (in|of)|military|museum|heritage|monument|ruin|blockhouse|batter(y|ies)|building|architecture|cannon|redoubt|tower|martello|barrack|national monuments|historic/i;
+const BAD_FILE=/\.svg$|logo|flag|map|icon|coat of arms|emblem|symbol|locator|wiki/i;
+function toPhoto(p){const i=p.imageinfo?.[0]||{},m=i.extmetadata||{};
+  return{src:i.thumburl||i.url,page:i.descriptionurl,title:p.title.replace(/^File:/,'').replace(/\.\w+$/,''),by:strip(m.Artist?.value),lic:strip(m.LicenseShortName?.value)}}
+const II='&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=900';
+async function commonsPhotos(f,wikiP){
   const c=photoCache[f.id];if(c&&Date.now()-c.at<7*864e5)return c.list;
-  const q=f.photoSearch||`"${f.name.replace(/\s*\(.*?\)\s*/g,' ').split(/ & |,/)[0].trim()}" South Africa`;
+  const list=[];
   try{
-    const u='https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=12'+
-      '&gsrsearch='+encodeURIComponent(q+' filetype:bitmap')+'&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=900';
-    const j=await (await fetch(u)).json();
-    const list=Object.values(j.query?.pages||{}).sort((a,b)=>(a.index||0)-(b.index||0)).map(p=>{const i=p.imageinfo?.[0]||{},m=i.extmetadata||{};
-      return{src:i.thumburl||i.url,page:i.descriptionurl,title:p.title.replace(/^File:/,'').replace(/\.\w+$/,''),
-        by:strip(m.Artist?.value),lic:strip(m.LicenseShortName?.value)}}).filter(x=>x.src);
-    photoCache[f.id]={at:Date.now(),list};store.set('photos',photoCache);return list;
-  }catch(e){return c?c.list:[]}
+    // 1) photos used in the fort's own Wikipedia article – chosen by editors, most reliable
+    const w=await wikiP;
+    if(w&&w.title){
+      const j=await (await fetch('https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=images&gimlimit=30&titles='+encodeURIComponent(w.title)+II)).json();
+      Object.values(j.query?.pages||{}).filter(p=>!BAD_FILE.test(p.title)).map(toPhoto).filter(x=>x.src).forEach(x=>list.push(x));
+    }
+    // 2) Wikimedia Commons search, filtered by category
+    const q=f.photoSearch||`"${f.name.replace(/\s*\(.*?\)\s*/g,' ').split(/ & |,/)[0].trim()}"`;
+    const j2=await (await fetch('https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=20'+
+      '&gsrsearch='+encodeURIComponent(q+' filetype:bitmap')+II+'|categories&cllimit=max&clshow=!hidden')).json();
+    Object.values(j2.query?.pages||{}).sort((a,b)=>(a.index||0)-(b.index||0))
+      .filter(p=>!BAD_FILE.test(p.title)&&(p.categories||[]).some(c=>FORT_CAT.test(c.title)))
+      .map(toPhoto).filter(x=>x.src).forEach(x=>list.push(x));
+    const seen=new Set(),out=list.filter(x=>!seen.has(x.page)&&seen.add(x.page)).slice(0,12);
+    photoCache[f.id]={at:Date.now(),list:out};store.set('photos2',photoCache);return out;
+  }catch(e){return c?c.list:list}
 }
 function renderGallery(list){
   GAL=list;const g=$('#gal');if(!g)return;
@@ -345,9 +360,10 @@ async function openFort(id){
   if(own[0])hero(own[0].src);
   renderGallery(own);
   let wikiDone=false,wikiImg='';
-  commonsPhotos(f).then(list=>{if(!$('#sheet').classList.contains('on'))return;const seen=new Set();
+  const wikiP=wikiSummary(f);
+  commonsPhotos(f,wikiP).then(list=>{if(!$('#sheet').classList.contains('on'))return;const seen=new Set();
     renderGallery([...own,...list].filter(p=>!seen.has(p.src)&&seen.add(p.src)));if(wikiDone&&!wikiImg&&GAL[0])hero(GAL[0].src)});
-  const w=await wikiSummary(f);if(!$('#sheet').classList.contains('on'))return;
+  const w=await wikiP;if(!$('#sheet').classList.contains('on'))return;
   wikiDone=true;wikiImg=w?.img||'';const wOk=w&&!w.none&&!w.offline;
   if(wikiImg)hero(wikiImg);else if(GAL[0])hero(GAL[0].src);
   if(wOk){
